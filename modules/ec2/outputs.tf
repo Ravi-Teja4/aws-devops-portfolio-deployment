@@ -12,3 +12,7 @@ output "ec2_security_group_id" {
   description = "EC2 security group ID"
   value       = aws_security_group.ec2_sg.id
 }
+output "instance_ids" {
+  description = "List of EC2 instance IDs"
+  value       = aws_instance.app[*].id
+}

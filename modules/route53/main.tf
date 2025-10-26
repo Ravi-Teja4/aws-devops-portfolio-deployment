@@ -1,6 +1,11 @@
-# Route53 A Record (Alias to ALB)
+# Route53 Hosted Zone
+resource "aws_route53_zone" "main" {
+  name = var.domain_name
+}
+
+# Create an Alias record to point to ALB
 resource "aws_route53_record" "app_alias" {
-  zone_id = var.hosted_zone_id
+  zone_id = aws_route53_zone.main.zone_id
   name    = var.domain_name
   type    = "A"
 

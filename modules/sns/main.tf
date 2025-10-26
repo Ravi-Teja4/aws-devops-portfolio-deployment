@@ -5,12 +5,11 @@ resource "aws_sns_topic" "app_topic" {
     Name = var.sns_topic_name
   }
 }
-
-# Subscribe emails to the topic
-resource "aws_sns_topic_subscription" "email_subscriptions" {
-  count = length(var.email_subscriptions)
+# Subscribe phone numbers to the topic (SMS)
+resource "aws_sns_topic_subscription" "sms_subscriptions" {
+  count = length(var.sms_subscriptions)
 
   topic_arn = aws_sns_topic.app_topic.arn
-  protocol  = "email"
-  endpoint  = var.email_subscriptions[count.index]
+  protocol  = "sms"
+  endpoint  = var.sms_subscriptions[count.index]
 }

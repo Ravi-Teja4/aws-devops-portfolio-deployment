@@ -13,3 +13,5 @@ variable "route53_zone_id" {
   description = "Route53 Hosted Zone ID for DNS validation"
   type        = string
 }
+variable "alb_arn" {}
+variable "alb_target_group_arn" {}

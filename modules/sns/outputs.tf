@@ -3,7 +3,9 @@ output "sns_topic_arn" {
   value       = aws_sns_topic.app_topic.arn
 }
 
-output "sns_subscriptions" {
-  description = "List of SNS subscriptions"
-  value       = aws_sns_topic_subscription.email_subscriptions[*].endpoint
+
+// filepath: [outputs.tf](http://_vscodecontentref_/1)
+output "sns_sms_subscriptions" {
+  description = "List of SNS SMS (phone number) subscriptions"
+  value       = aws_sns_topic_subscription.sms_subscriptions[*].endpoint
 }

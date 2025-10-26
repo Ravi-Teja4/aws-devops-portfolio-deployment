@@ -47,13 +47,14 @@ resource "aws_lb" "app_lb" {
   }
 }
 
-# Target Group (example, for HTTP)
+# Target Group for HTTP
 resource "aws_lb_target_group" "app_tg" {
-  name     = "app-tg"
-  port     = 80
-  protocol = "HTTP"
-  vpc_id   = var.vpc_id
+  name        = "app-tg"
+  port        = 80
+  protocol    = "HTTP"
+  vpc_id      = var.vpc_id
   target_type = "instance"
+
   health_check {
     path                = "/"
     interval            = 30
@@ -74,4 +75,11 @@ resource "aws_lb_listener" "http_listener" {
     type             = "forward"
     target_group_arn = aws_lb_target_group.app_tg.arn
   }
+}
+
+resource "aws_lb_target_group_attachment" "app" {
+  count            = length(var.instance_ids)
+  target_group_arn = aws_lb_target_group.app_tg.arn
+  target_id        = var.instance_ids[count.index]
+  port             = 80
 }

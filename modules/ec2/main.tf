@@ -2,14 +2,13 @@
 resource "aws_security_group" "ec2_sg" {
   name        = "ec2-sg"
   description = "Security group for EC2 instances"
-  vpc_id      = var.main.id
+  vpc_id      = var.vpc_id
 
   # Allow HTTP from ALB
   ingress {
     from_port       = 80
     to_port         = 80
-    protocol        = "tcp"
-    security_groups = [var.alb_sg.id] # ALB SG
+    protocol        = "tcp" # ALB SG
   }
 
   # Allow SSH from anywhere (optional, restrict in production)
@@ -32,19 +31,19 @@ resource "aws_security_group" "ec2_sg" {
   }
 }
 
-# Launch EC2 instances
 resource "aws_instance" "app" {
-  count         = var.instance_count
-  ami           = var.ami_id
-  instance_type = var.instance_type
-  subnet_id     = element(var.public_subnet_ids, count.index % length(var.public_subnet_ids))
-  key_name      = var.key_name
-  vpc_security_group_ids = [aws_security_group.ec2_sg.id]
+  count         = 2
+  ami           = "ami-0360c520857e3138f" # example AMI for us-east-1
+  instance_type = "t2.micro"
+  subnet_id     = element(module.vpc.public_subnet_ids, count.index)
+  key_name      = "Portfolio-Deployment.pem"
+  vpc_security_group_ids = [module.ec2.ec2_sg_id] # or your EC2 SG ID
 
   tags = {
     Name = "App-EC2-${count.index + 1}"
   }
 }
+
 
 # Register EC2 instances with ALB target group
 resource "aws_lb_target_group_attachment" "app" {

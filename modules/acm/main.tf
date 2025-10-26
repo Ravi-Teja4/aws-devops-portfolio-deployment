@@ -25,16 +25,18 @@ resource "aws_acm_certificate_validation" "cert_validation" {
   certificate_arn         = aws_acm_certificate.cert.arn
   validation_record_fqdns = [for record in aws_route53_record.cert_validation : record.fqdn]
 }
+
 resource "aws_lb_listener" "https_listener" {
-  load_balancer_arn = module.alb.alb_arn
+  load_balancer_arn = var.alb_arn
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-2016-08"
-  certificate_arn   = module.acm.acm_certificate_arn
+  certificate_arn   = aws_acm_certificate.cert.arn
 
   default_action {
     type             = "forward"
-    target_group_arn = module.alb.alb_target_group_arn
+    target_group_arn = var.alb_target_group_arn
   }
 }
+
 

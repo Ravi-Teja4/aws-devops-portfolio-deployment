@@ -1,13 +1,19 @@
-# CIDR block for the VPC
-variable "vpc_cidr" {
-  description = "The CIDR block for the VPC"
+variable "vpc_name" {
+  description = "Name of the VPC"
   type        = string
-  default     = "10.0.0.0/16"
 }
 
-# AWS region
-variable "aws_region" {
-  description = "AWS region to deploy resources"
+variable "cidr_block" {
+  description = "CIDR block for the VPC"
   type        = string
-  default     = "us-west-1"
+}
+
+variable "public_subnets" {
+  description = "List of 2 public subnet CIDR blocks"
+  type        = list(string)
+}
+
+variable "availability_zones" {
+  description = "List of 2 availability zones for public subnets"
+  type        = list(string)
 }

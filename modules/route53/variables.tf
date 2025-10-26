@@ -1,10 +1,5 @@
 variable "domain_name" {
-  description = "Full domain name to point to ALB (e.g., app.example.com)"
-  type        = string
-}
-
-variable "hosted_zone_id" {
-  description = "Route53 hosted zone ID (for example.com)"
+  description = "The domain name for Route53 zone and record"
   type        = string
 }
 
@@ -14,6 +9,12 @@ variable "alb_dns_name" {
 }
 
 variable "alb_zone_id" {
-  description = "ALB hosted zone ID for alias record"
+  description = "Zone ID of the ALB"
   type        = string
+}
+
+variable "hosted_zone_id" {
+  description = "Hosted zone ID (if using existing zone)"
+  type        = string
+  default     = ""
 }
