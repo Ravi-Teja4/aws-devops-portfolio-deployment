@@ -1,12 +1,12 @@
 #variable "aws_region" {
-  #description = "AWS region to deploy resources"
-  #type        = string
-  #default     = "us-east-1"
+#description = "AWS region to deploy resources"
+#type        = string
+#default     = "us-east-1"
 #}
 #variable "vpc_cidr" {
-  #description = "CIDR block for the VPC"
-  #type        = string
-  #default     = "10.0.0.0/16"
+#description = "CIDR block for the VPC"
+#type        = string
+#default     = "10.0.0.0/16"
 #}
 
 variable "vpc_id" {
@@ -14,18 +14,18 @@ variable "vpc_id" {
   type        = string
 }
 #variable "alb_sg_id" {
- # description = "Security group ID of the ALB (so EC2 SG can allow ALB)"
-  #type        = string
+# description = "Security group ID of the ALB (so EC2 SG can allow ALB)"
+#type        = string
 #}
 
 #variable "public_subnet_ids" {
- #description = "Public subnet IDs to launch EC2 instances"
- #type        = list(string)
+#description = "Public subnet IDs to launch EC2 instances"
+#type        = list(string)
 #}
 
 #variable "alb_target_group_arn" {
-  #description = "ARN of ALB target group to register EC2 instances"
-  #type        = string
+#description = "ARN of ALB target group to register EC2 instances"
+#type        = string
 #}
 
 variable "instance_type" {

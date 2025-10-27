@@ -1,35 +1,43 @@
+############################
+#   VPC MODULE
+############################
 module "vpc" {
-  source             = "./modules/vpc"
-  vpc_name           = "my-vpc"
-  cidr_block         = "10.0.0.0/16"
-  public_subnets     = ["10.0.1.0/24", "10.0.2.0/24"]
-  availability_zones = ["us-east-1a", "us-east-1b"]
+  source              = "./modules/vpc"
+  vpc_name            = "portfolio-vpc"
+  vpc_cidr_block      = "10.0.0.0/16"
+  public_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24"]
+  availability_zones  = ["us-east-1a", "us-east-1b"]
 }
+
+############################
+#   ALB MODULE
+############################
 module "alb" {
   source            = "./modules/alb"
   vpc_id            = module.vpc.vpc_id
   public_subnet_ids = module.vpc.public_subnet_ids
-  instance_ids      = aws_instance.app[*].id  # <-- passes a list of all instance IDs
   instance_count    = 2
+  instance_ids      = module.ec2.instance_ids
 }
 
-
+############################
+#   EC2 MODULE
+############################
 module "ec2" {
-  source            = "./modules/ec2"
-  vpc_id            = module.vpc.vpc_id
-  public_subnet_ids = module.vpc.public_subnet_ids
-  instance_count    = 2
-  ami_id            = "ami-0360c520857e3138f"
-  instance_type     = "t2.micro"
-  key_name          = "Portfolio-Deployment.pem"
-  alb_sg_id         = module.alb.alb_sg_id   # <-- pass ALB SG ID here
+  source               = "./modules/ec2"
+  vpc_id               = module.vpc.vpc_id
+  public_subnet_ids    = module.vpc.public_subnet_ids
+  ami_id               = "ami-0360c520857e3138f"
+  instance_type        = "t2.micro"
+  key_name             = "Portfolio-Deployment"
+  instance_count       = 2
   alb_target_group_arn = module.alb.alb_target_group_arn
+  alb_sg_id            = module.alb.alb_sg_id
 }
 
-
-
-
-# Route53 DNS Configuration
+############################
+#   ROUTE53 MODULE
+############################
 module "route53" {
   source         = "./modules/route53"
   domain_name    = "devopswithravi.xyz"
@@ -38,38 +46,47 @@ module "route53" {
   alb_zone_id    = module.alb.alb_zone_id
 }
 
-# Certificate Manager (ACM)
+############################
+#   ACM MODULE
+############################
 module "acm" {
   source               = "./modules/acm"
-  domain_name          = "example.com"
+  domain_name          = "devopswithravi.xyz"
   validation_method    = "DNS"
   route53_zone_id      = module.route53.route53_zone_id
   alb_arn              = module.alb.alb_arn
   alb_target_group_arn = module.alb.alb_target_group_arn
 }
 
-
-# RDS (MySQL)
+############################
+#   RDS MODULE
+############################
 module "rds" {
   source            = "./modules/rds"
   vpc_id            = module.vpc.vpc_id
   public_subnet_ids = module.vpc.public_subnet_ids
 }
 
-# Elastic Container Registry (ECR)
+############################
+#   ECR MODULE
+############################
 module "ecr" {
   source          = "./modules/ecr"
   repository_name = "portfolio-repo"
 }
 
-# Simple Notification Service (SNS)
+############################
+#   SNS MODULE
+############################
 module "sns" {
   source            = "./modules/sns"
   sns_topic_name    = "portfolio-notifications"
   sms_subscriptions = ["+916303275377"]
 }
 
-# CloudWatch Monitoring
+############################
+#   CLOUDWATCH MODULE
+############################
 module "cloudwatch" {
   source            = "./modules/cloudwatch"
   ec2_instance_ids  = module.ec2.instance_ids
@@ -78,7 +95,9 @@ module "cloudwatch" {
   alarm_name_prefix = "Portfolio"
 }
 
-# Create HTTPS listener (root level) using outputs from alb and acm
+############################
+#   HTTPS LISTENER (ALB + ACM)
+############################
 resource "aws_lb_listener" "https_listener" {
   load_balancer_arn = module.alb.alb_arn
   port              = 443
@@ -91,17 +110,22 @@ resource "aws_lb_listener" "https_listener" {
     target_group_arn = module.alb.alb_target_group_arn
   }
 }
+
+############################
+#   SECURITY GROUP (OPTIONAL ROOT LEVEL)
+############################
 resource "aws_security_group" "ec2_sg" {
   name        = "ec2-sg"
   description = "Security group for EC2 instances"
-  vpc_id      = var.vpc_id
+  vpc_id      = module.vpc.vpc_id
 
   ingress {
     from_port       = 80
     to_port         = 80
     protocol        = "tcp"
-    security_groups = [aws_security_group.ec2_sg.id]
+    security_groups = [module.alb.alb_sg_id] # Allow traffic from ALB
   }
+
   ingress {
     from_port   = 22
     to_port     = 22
@@ -115,17 +139,18 @@ resource "aws_security_group" "ec2_sg" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
-   tags = {
+
+  tags = {
     Name = "EC2-SG"
   }
 }
 
-
-
-# Register EC2 instances with ALB target group
-#resource "aws_lb_target_group_attachment" "app" {
-  #count            = var.instance_count
-  #target_group_arn = var.alb_target_group_arn
-  #target_id        = aws_instance.app[count.index].id
-  #port             = 80
-#}
+############################
+#   ATTACH EC2 TO ALB TARGET GROUP
+############################
+resource "aws_lb_target_group_attachment" "ec2_attach" {
+  count            = length(module.ec2.instance_ids)
+  target_group_arn = module.alb.alb_target_group_arn
+  target_id        = module.ec2.instance_ids[count.index]
+  port             = 80
+}
